@@ -1,1 +1,629 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La flor y el pico · Designing Spring</title>
+<meta name="description" content="Tú eres la naturaleza: escoge qué flores tienen hijas hasta que una encaje con el pico de un colibrí. Un juego con un algoritmo genético.">
+<meta name="author" content="Ramona Santos">
+<meta name="theme-color" content="#0f1a16">
+<!-- Vista previa al compartir (WhatsApp, redes). Si cambia la dirección del sitio, actualiza og:url y og:image -->
+<link rel="canonical" href="https://rasmorell.github.io/algoritmo-genetico/la-flor-y-el-pico/">
+<meta property="og:url" content="https://rasmorell.github.io/algoritmo-genetico/la-flor-y-el-pico/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="La flor y el pico: una historia de amor de millones de años">
+<meta property="og:description" content="Llega un colibrí con hambre y ninguna flor le sirve todavía. Tú eres la naturaleza: escoge, cruza y mira cómo nace la flor que le faltaba. Un juego de Designing Spring.">
+<meta property="og:image" content="https://rasmorell.github.io/algoritmo-genetico/la-flor-y-el-pico/vista-previa.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:site_name" content="Designing Spring">
+<meta property="og:locale" content="es_ES">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gloock&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1a16; --card:#1b2e25; --card-line:#2a4136; --ink:#ece5d4; --muted:#bdb4a0;
+    --gold:#e3a72f; --on-gold:#0f1a16; --leaf:#a5cf73; --rosa:#e8849b; --campo:#12201a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Literata,Georgia,serif}
+  main{max-width:900px;margin:0 auto;padding:28px 16px 60px}
+  .kicker{color:var(--gold);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+  h1{font:400 clamp(36px,7vw,56px)/1.05 Gloock,Georgia,serif;margin:6px 0 10px}
+  p{margin:0 0 12px;color:var(--muted)}
+  p strong{color:var(--ink);font-weight:600}
+  .indicacion{font:400 clamp(20px,3.4vw,26px)/1.3 Gloock,Georgia,serif;color:var(--ink);margin:22px 0 4px}
+  .ronda{font-size:14px;color:var(--muted);margin-bottom:14px}
+  .jardin{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .flor{position:relative;background:var(--campo);border:2px solid var(--card-line);border-radius:16px;padding:6px 6px 10px;cursor:pointer;
+        font:inherit;color:inherit;text-align:center;transition:border-color .15s, transform .15s}
+  .flor:hover{border-color:#6b8a7c}
+  .flor:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  .flor[aria-pressed=true]{border-color:var(--gold);transform:translateY(-2px)}
+  .flor svg{display:block;width:100%;height:auto;margin-top:16px}   /* aire para la etiqueta «hija» */
+  .estado{font-size:15px;color:var(--muted)}
+  .estado.bebe{color:var(--gold);font-weight:600}
+  .semillas{display:flex;justify-content:center;gap:5px;margin:2px 0 4px}
+  .semillas i{width:9px;height:13px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:#2a4136}
+  .semillas i.on{background:var(--gold)}
+  .marca{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;background:var(--gold);color:var(--on-gold);
+         display:none;align-items:center;justify-content:center;font-weight:700}
+  .flor[aria-pressed=true] .marca{display:flex}
+  .nueva{position:absolute;top:10px;left:10px;font-size:14px;color:var(--leaf)}
+  .acciones{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+  .btn{min-height:48px;padding:0 24px;border-radius:999px;border:0;background:var(--gold);color:var(--on-gold);font:600 17px Literata,serif;cursor:pointer}
+  .btn:disabled{opacity:.35;cursor:default}
+  .btn.sec{background:transparent;color:var(--ink);border:1px solid #6b8a7c}
+  .aviso{background:var(--card);border:1px solid var(--gold);border-radius:18px;padding:20px;margin-top:20px}
+  .aviso h2{font:400 28px/1.15 Gloock,Georgia,serif;margin:0 0 8px;color:var(--gold)}
+  .final svg{display:block;width:100%;height:auto;margin:6px 0 14px}
+  .otra{display:flex;gap:16px;align-items:center;background:var(--campo);border:1px solid var(--card-line);border-radius:16px;padding:12px 16px;margin:4px 0 16px}
+  .otra svg{flex:0 0 96px;width:96px;margin:0}
+  .otra p{margin:0}
+  @media (max-width:420px){.otra svg{flex-basis:72px;width:72px}}
+  .tarjeta{border-top:1px solid var(--card-line);margin-top:22px;padding-top:18px}
+  .tarjeta h3{font:400 24px/1.2 Gloock,Georgia,serif;margin:0 0 6px;color:var(--ink)}
+  .tarjeta label{display:block;font-size:15px;color:var(--muted);margin:10px 0 6px}
+  .tarjeta input{width:100%;max-width:420px;min-height:48px;padding:0 14px;border-radius:12px;border:1px solid #6b8a7c;background:var(--campo);color:var(--ink);font:17px Literata,serif}
+  .tarjeta img{display:block;width:100%;max-width:360px;border-radius:14px;margin:14px 0 4px;border:1px solid var(--card-line)}
+  .parejas{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 0}
+  .pill{min-height:44px;padding:0 18px;border-radius:999px;border:1px solid #6b8a7c;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+  .pill[aria-pressed=true]{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+  .cima{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:-12px 0 14px}
+  .cima a,.lang{color:var(--ink);font:inherit;font-size:16px;min-height:44px;display:inline-flex;align-items:center}
+  .cima a{text-decoration:none}
+  .cima a:hover{text-decoration:underline;text-underline-offset:3px}
+  .lang{background:none;border:1px solid #6b8a7c;border-radius:999px;padding:0 16px;cursor:pointer}
+  a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+  [tabindex="-1"]:focus{outline:none}
+  /* «Cruzar estas dos» siempre a la vista, aunque el jardín no quepa en la pantalla */
+  #juego .acciones{position:sticky;bottom:0;background:var(--bg);margin:4px 0 0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));z-index:2}
+  #juego .btn:disabled{opacity:1;background:#4f4223;color:#ece5d4}
+  .leer{color:var(--gold);text-underline-offset:3px}
+  .c-ok{display:block;min-height:24px;margin-top:8px;color:var(--leaf);font-size:15px}
+  .pie{margin-top:36px;font-size:15px;color:var(--muted)}
+  .pie a,.priv-btn{color:inherit;text-underline-offset:3px}
+  .priv-btn{background:none;border:0;padding:10px 0;font:inherit;text-decoration:underline;cursor:pointer}
+  dialog.priv{max-width:min(34em,calc(100vw - 32px));border:1px solid var(--card-line);border-radius:18px;background:var(--card);color:var(--ink);padding:22px}
+  dialog.priv::backdrop{background:rgba(0,0,0,.55)}
+  dialog.priv h2{font:400 26px/1.2 Gloock,Georgia,serif;margin:0 0 10px}
+  [hidden]{display:none!important}
+  @media (max-width:620px){.jardin{grid-template-columns:repeat(2,1fr)} .acciones .btn{flex:1 1 100%}}
+</style>
+</head>
+<body>
+<main>
+  <div class="cima"><a id="alJardin" href="https://rasmorell.github.io/" data-t="jardin"></a><button class="lang" id="langBtn" type="button"></button></div>
+  <div class="kicker" data-t="kicker"></div>
+  <h1 data-t="titulo"></h1>
+  <p id="intro"></p>
 
+  <div id="juego">
+    <div class="indicacion" id="indicacion" tabindex="-1"></div>
+    <div class="ronda" id="ronda" role="status"></div>
+    <div class="jardin" id="jardin"></div>
+    <div class="acciones" id="barra">
+      <button class="btn" id="cruzar" disabled data-t="cruzar"></button>
+    </div>
+  </div>
+
+  <div class="aviso" id="logro" hidden>
+    <h2 id="logroTitulo" tabindex="-1"></h2>
+    <p id="logroTexto"></p>
+    <div class="acciones"><button class="btn" id="seguir"></button></div>
+  </div>
+
+  <div class="aviso final" id="final" hidden>
+    <h2 id="finalTitulo" tabindex="-1" data-t="finalTitulo"></h2>
+    <svg id="escenaFinal" viewBox="0 0 760 330" role="img"></svg>
+    <p data-t="coevolucion"></p>
+    <div class="otra">
+      <svg id="margarita" viewBox="0 0 120 150" aria-hidden="true"></svg>
+      <p data-t="abierta"></p>
+    </div>
+    <p data-t="ga"></p>
+    <p data-t="darwin"></p>
+    <p data-t="articulo"></p>
+    <div class="tarjeta">
+      <h3 data-t="llevate"></h3>
+      <p data-t="llevateTexto"></p>
+      <label for="nombre" data-t="nombre"></label>
+      <input id="nombre" maxlength="22" autocomplete="off">
+      <p id="quePareja" data-t="quePareja" style="margin:10px 0 6px;font-size:15px"></p>
+      <div class="parejas" role="group" aria-labelledby="quePareja">
+        <button class="pill" type="button" data-p="0" aria-pressed="true" data-t="pareja0"></button>
+        <button class="pill" type="button" data-p="1" aria-pressed="false" data-t="pareja1"></button>
+      </div>
+      <img id="vistaTarjeta" alt="">
+      <div class="acciones">
+        <button class="btn" type="button" id="compartirTarjeta" data-t="compartir"></button>
+        <button class="btn sec" type="button" id="descargar" data-t="descargar"></button>
+        <button class="btn sec" type="button" id="otraFrase" data-t="otraFrase"></button>
+        <button class="btn sec" type="button" id="otraVez" data-t="otraVez"></button>
+      </div>
+      <span class="c-ok" id="cOk" role="status"></span>
+    </div>
+  </div>
+  <p class="pie" data-t="pie"></p>
+</main>
+<dialog class="priv" id="priv" aria-labelledby="privH"></dialog>
+<script>
+// ---- Contador de uso (GoatCounter): anónimo, sin cookies. El mismo de los otros experimentos ----
+// Solo cuenta visitas y pasos («alguien llegó al final»). Nunca envía el nombre ni las flores que la persona escoge.
+const GOATCOUNTER_CODE = 'designingspring';
+if (!/^(localhost|127\.|\[::1\])/.test(location.hostname) && location.protocol !== 'file:') {
+  const gc = document.createElement('script');
+  gc.async = true; gc.src = 'https://gc.zgo.at/count.js';
+  gc.dataset.goatcounter = `https://${GOATCOUNTER_CODE}.goatcounter.com/count`;
+  document.head.appendChild(gc);
+}
+const trackedOnce = new Set();
+function track(name) {   // cada paso, una sola vez por visita
+  if (trackedOnce.has(name)) return;
+  trackedOnce.add(name);
+  const send = () => window.goatcounter && window.goatcounter.count && window.goatcounter.count({ path: name, title: name, event: true });
+  if (window.goatcounter && window.goatcounter.count) send(); else setTimeout(send, 1500);
+}
+</script>
+
+
+<script>
+const NS='http://www.w3.org/2000/svg', $=id=>document.getElementById(id);
+const URL_JUEGO='https://rasmorell.github.io/algoritmo-genetico/la-flor-y-el-pico/';
+const ARTICULO='https://designingspring.substack.com/p/lo-que-premia-la-naturaleza-el-algoritmo';
+const T={
+es:{
+  doc:'La flor y el pico · Designing Spring', jardin:'← El jardín', lang:'EN', langAria:'EN, read in English',
+  kicker:'Experimento 04 · Designing Spring', titulo:'La flor y el pico',
+  intros:['Una historia de amor que en la naturaleza tarda millones de años. Llega un colibrí con hambre y un pico largo y curvo, y ninguna flor le sirve todavía. Tú eres la naturaleza: escoge qué flores tienen hijas. Si dos le quedan igual, escoge la que más te guste, porque las hijas heredan su color.',
+    'Ya es de noche. Llega una polilla con una lengua larguísima y recta, y ninguna flor le queda bien todavía. Guardamos tu flor del colibrí, y el viento trajo semillas nuevas. Empieza otra historia.'],
+  introFinal:'Dos visitantes, dos flores. Las dos salieron de tu jardín.',
+  indica:['Escoge las dos flores que mejor le quedan al pico del colibrí.','Escoge las dos flores que mejor le quedan a la lengua de la polilla.'],
+  ronda:n=>`Ronda ${n} · más semillas doradas, más cerca del néctar`,
+  pasito:[' · el pico también dio un pasito hacia tus flores',' · la lengua también dio un pasito hacia tus flores'],
+  cruzar:'Cruzar estas dos',
+  perfecta:'¡Le queda perfecta!', corta:'Le queda corta', noEntra:'No le entra', larga:'Le queda larga', torcida:'Le queda torcida',
+  hija:'hija', viento:'semilla del viento',
+  florAria:(i,e,n)=>`Flor ${i}: ${e}, ${n} de 5 semillas`,
+  logro:['¡El colibrí llegó al néctar!','¡La polilla llegó al néctar!'],
+  logroTexto:(n,a,c)=>`Tu jardín creó esta flor en ${n} ${n===1?'ronda':'rondas'}. Nadie la dibujó: salió de escoger y cruzar. Y ${['el colibrí','la polilla'][a]} también cambió: ${c}.`,
+  seguir:['Llega otra visita','Ver tu jardín'],
+  cambio:(a,dL,dk)=>{const fin='oa'[a],parte=['su pico','su lengua'][a],t=[];
+    if(dL) t.push((dL>0?'más larg':'más cort')+fin); if(dk) t.push((dk>0?'más curv':'más rect')+fin);
+    return t.length?`${parte} ahora es un poco ${t.join(' y ')}`:`${parte} casi no se movió; esta vez la flor hizo todo el camino`},
+  finalTitulo:'Dos historias de amor', escena:'Tus dos flores, cada una con su visitante llegando al néctar',
+  coevolucion:'Las flores cambiaron, pero el pico y la lengua también: en cada ronda dieron un pasito hacia ellas. Cuando dos cambian juntos hasta encajar, se llama <strong>coevolución</strong>.',
+  abierta:'Es muy raro que una misma flor les quede perfecta a los dos. Otra salida es la <strong>flor abierta</strong>: todos comen un poco y nadie come de maravilla.',
+  ga:'Tú solo escogiste <strong>las dos que mejor le iban</strong>, una y otra vez. Eso es un algoritmo genético: una <strong>población</strong> que se <strong>cruza</strong> y mejora sin que nadie dibuje la respuesta.',
+  darwin:'En 1862, Darwin recibió una orquídea con un tubo de unos 30 cm y predijo una polilla con la lengua igual de larga. La encontraron en 1903.',
+  articulo:`¿Quieres saber más? <a class="leer" data-articulo href="${ARTICULO}" target="_blank" rel="noopener">Lee «Lo que premia la naturaleza: el algoritmo genético» →</a>`,
+  llevate:'Llévate tu jardín',
+  llevateTexto:'Ponle un nombre y llévate la tarjeta. Se hace en tu dispositivo y solo sale de él si tú la compartes.',
+  nombre:'Tu nombre, o el de alguien especial', nombrePh:'Tu nombre', quePareja:'¿Qué pareja va en la tarjeta?',
+  pareja0:'El colibrí y su flor', pareja1:'La polilla y su flor',
+  vista:f=>`Vista previa de tu tarjeta. Dice: «${f}»`,
+  compartir:'Compartir tarjeta', compartirEnlace:'Compartir el juego', descargar:'Descargar tarjeta', otraFrase:'Otra frase', otraVez:'Jugar otra vez',
+  copiado:'✓ Enlace copiado', compartirTexto:'Esta flor nació de lo que fui escogiendo. Crea la tuya:',
+  hechos:'HECHOS EL UNO PARA EL OTRO', miJardin:'Mi jardín', pieTarjeta:['Tu flor y su colibrí.','Tu flor y su polilla.'], comillas:['«','»'], archivo:'jardin',
+  pie:'Experimento de <a href="https://designingspring.substack.com/" target="_blank" rel="noopener">Designing Spring</a> con un algoritmo genético · <button class="priv-btn" type="button" data-priv>Privacidad</button>',
+  privH:'Privacidad', privCerrar:'Cerrar',
+  priv:['<strong>Tu nombre y tus flores no salen de tu dispositivo.</strong> La tarjeta se dibuja aquí mismo y solo se envía si tú la compartes. Al cerrar la página, se borran.','<strong>Contamos visitas de forma anónima,</strong> sin cookies, con GoatCounter: solo cuántas personas llegan y hasta qué paso. Nunca lo que escoges o escribes.','Las letras se cargan desde Google Fonts, como en casi cualquier página.'],
+  frases:['Te fui encontrando a pasitos.','No nacimos iguales: nos fuimos pareciendo.','Cambié un poco por ti, y tú un poco por mí.','Hay encuentros que tardan millones de años.','Lo que encaja no se fuerza: se va buscando.','Tú llegas con hambre; yo te guardo lo más dulce.','Ningún jardín florece solo.','Te reconocería entre mil flores.','Una amistad también se poliniza.','Somos la forma que tomó nuestro cariño.'],
+},
+en:{
+  doc:'The flower and the beak · Designing Spring', jardin:'← The garden', lang:'ES', langAria:'ES, leer en español',
+  kicker:'Experiment 04 · Designing Spring', titulo:'The flower and the beak',
+  intros:['A love story that takes nature millions of years. A hungry hummingbird arrives with a long, curved beak, and no flower fits it yet. You are nature: choose which flowers have daughters. If two fit equally well, choose the one you like best, because the daughters inherit its color.',
+    'Night has fallen. A moth arrives with a very long, straight tongue, and no flower fits it well yet. We saved your hummingbird’s flower, and the wind brought new seeds. Another story begins.'],
+  introFinal:'Two visitors, two flowers. Both came from your garden.',
+  indica:['Choose the two flowers that best fit the hummingbird’s beak.','Choose the two flowers that best fit the moth’s tongue.'],
+  ronda:n=>`Round ${n} · more golden seeds, closer to the nectar`,
+  pasito:[' · the beak also took a small step toward your flowers',' · the tongue also took a small step toward your flowers'],
+  cruzar:'Cross these two',
+  perfecta:'A perfect fit!', corta:'Too short', noEntra:'It can’t get in', larga:'Too long', torcida:'Wrong curve',
+  hija:'daughter', viento:'seed on the wind',
+  florAria:(i,e,n)=>`Flower ${i}: ${e}, ${n} of 5 seeds`,
+  logro:['The hummingbird reached the nectar!','The moth reached the nectar!'],
+  logroTexto:(n,a,c)=>`Your garden created this flower in ${n} ${n===1?'round':'rounds'}. Nobody drew it: it came from choosing and crossing. And the ${['hummingbird','moth'][a]} changed too: ${c}.`,
+  seguir:['Another visitor arrives','See your garden'],
+  cambio:(a,dL,dk)=>{const parte=['its beak','its tongue'][a],t=[];
+    if(dL) t.push(dL>0?'longer':'shorter'); if(dk) t.push(dk>0?'more curved':'straighter');
+    return t.length?`${parte} is now a little ${t.join(' and ')}`:`${parte} barely moved; this time the flower came all the way`},
+  finalTitulo:'Two love stories', escena:'Your two flowers, each with its visitor reaching the nectar',
+  coevolucion:'The flowers changed, but so did the beak and the tongue: in every round they took a small step toward them. When two change together until they fit, it’s called <strong>coevolution</strong>.',
+  abierta:'It’s very rare for one flower to be a perfect fit for both. Another way is the <strong>open flower</strong>: everyone eats a little and no one feasts.',
+  ga:'You only chose <strong>the two that fit best</strong>, again and again. That is a genetic algorithm: a <strong>population</strong> that <strong>crosses</strong> and improves without anyone drawing the answer.',
+  darwin:'In 1862, Darwin received an orchid with a tube about 30 cm (12 in) long and predicted a moth with a tongue just as long. It was found in 1903.',
+  articulo:`Want to know more? <a class="leer" data-articulo href="${ARTICULO}" target="_blank" rel="noopener">Read the article about the genetic algorithm (in Spanish) →</a>`,
+  llevate:'Take your garden with you',
+  llevateTexto:'Add a name and take the card with you. It’s made on your device and only leaves it if you share it.',
+  nombre:'Your name, or someone special’s', nombrePh:'Your name', quePareja:'Which pair goes on the card?',
+  pareja0:'The hummingbird and its flower', pareja1:'The moth and its flower',
+  vista:f=>`Preview of your card. It says: “${f}”`,
+  compartir:'Share card', compartirEnlace:'Share the game', descargar:'Download card', otraFrase:'Another line', otraVez:'Play again',
+  copiado:'✓ Link copied', compartirTexto:'This flower grew out of my choices. Grow yours:',
+  hechos:'MADE FOR EACH OTHER', miJardin:'My garden', pieTarjeta:['Your flower and its hummingbird.','Your flower and its moth.'], comillas:['“','”'], archivo:'garden',
+  pie:'A <a href="https://designingspring.substack.com/" target="_blank" rel="noopener">Designing Spring</a> experiment with a genetic algorithm · <button class="priv-btn" type="button" data-priv>Privacy</button>',
+  privH:'Privacy', privCerrar:'Close',
+  priv:['<strong>Your name and your flowers never leave your device.</strong> The card is drawn right here and is only sent if you share it. When you close the page, they are erased.','<strong>We count visits anonymously,</strong> without cookies, with GoatCounter: only how many people arrive and how far they get. Never what you choose or type.','The fonts load from Google Fonts, as on almost any page.'],
+  frases:['I found you one small step at a time.','We weren’t born alike; we grew alike.','I changed a little for you, and you a little for me.','Some encounters are millions of years in the making.','What fits is never forced; it finds its way.','You arrive hungry; I save you the sweetest part.','No garden blooms alone.','I’d know you among a thousand flowers.','Friendship needs pollinating, too.','We are the shape our love took.'],
+}};
+let LANG=(()=>{const q=new URLSearchParams(location.search).get('lang'); if(q==='en'||q==='es') return q;
+  try{if(localStorage.getItem('ds.lang')==='en') return 'en'}catch(e){}   // el idioma que ya escogió en el jardín
+  return 'es'})();
+const t=k=>T[LANG][k];
+const suave=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+
+const COLORES=['#e8849b','#f6c5d5','#f4e9c8','#dc87a3','#f3e2b8','#ec9a4a','#b9a6e8'];
+const VISITAS={
+  colibri:{Lb:125, kb:0.32, tipo:'colibri', tono:'#ece5d4'},
+  polilla:{Lb:225, kb:0.02, tipo:'polilla', tono:'#f6c5d5'},
+};
+const ACTOS=['colibri','polilla'];
+const N=6, BEBE=.75, LEJOS=.05;
+const ORIGEN=JSON.parse(JSON.stringify(VISITAS));   // cómo llega cada visitante, para comparar al final
+const lim2=(x,a,b)=>Math.min(b,Math.max(a,x));
+function pasito(v,madres){
+  // el pico va al encuentro de las flores que escogiste: un pasito hacia su largo y su curva
+  const o=ORIGEN[v.tipo], L=(madres[0].L+madres[1].L)/2, k=(madres[0].k+madres[1].k)/2;
+  const antes=[v.Lb,v.kb];
+  v.Lb=lim2(v.Lb+.12*(L-v.Lb), o.Lb*.8, o.Lb*1.2);
+  v.kb=lim2(v.kb+.12*(k-v.kb), o.kb-.12, o.kb+.12);
+  return Math.abs(v.Lb-antes[0])>1.5||Math.abs(v.kb-antes[1])>.008;
+}
+let seMovio=false;
+let acto=0, jardin=[], ronda=1, elegidas=[], guardadas=[];
+
+// ---------- geometría: el tubo y el pico comparten la misma forma
+const ancho=(f,t)=>f.w/2*(1-0.45*t);
+function dentro(f,x,y,mx,my){
+  if(x<mx-1) return 'fuera';
+  if(x>mx+f.L-2) return false;
+  const t=(x-mx)/f.L;
+  return Math.abs(y-(my+f.k*f.L*t*t))<=ancho(f,t)-2.5;
+}
+function insertar(f,v,mx,my){
+  // el visitante puede inclinar la cabeza (th) y meter la punta del pico desde el punto u0
+  let mejor={u0:1,th:0,puntaje:0,entra:0,d:1e9};
+  const c=u=>[v.Lb*u, v.kb*v.Lb*u*u];
+  for(let ti=-12;ti<=12;ti++){
+    const th=ti*4*Math.PI/180, co=Math.cos(th), si=Math.sin(th);
+    for(let ui=0;ui<=40;ui++){
+      const u0=ui/40, [x0,y0]=c(u0);
+      let ok=true;
+      for(let i=0;i<=40;i++){
+        const u=u0+(1-u0)*i/40, [x1,y1]=c(u), dx=x1-x0, dy=y1-y0;
+        const r=dentro(f, mx+dx*co-dy*si, my+dx*si+dy*co, mx, my);
+        if(r===false){ok=false;break}
+      }
+      if(!ok) continue;
+      const [x1,y1]=c(1), dx=x1-x0, dy=y1-y0;
+      const tx=mx+dx*co-dy*si, ty=my+dx*si+dy*co;
+      const d=Math.hypot(mx+f.L-tx, my+f.k*f.L-ty);
+      const entra=1-u0;   // cuánto del pico entra (si entra todo, la cara toca el polen)
+      const p=entra*Math.max(0,1-d/45);
+      if(p>mejor.puntaje+1e-9 || (p===mejor.puntaje && entra>mejor.entra)) mejor={u0,th,puntaje:p,entra,d};
+      break;   // con este ángulo, el primer u0 que cabe es el más profundo
+    }
+  }
+  return mejor;
+}
+const puntaje=(f,v)=>insertar(f,v,0,0).puntaje;
+function semillas(r){
+  if(r.puntaje>=BEBE) return 5;
+  const c=.5*r.entra+.5*Math.max(0,1-r.d/160)+.6*r.puntaje;   // qué tan cerca va: cuánto entra y cuánto le falta a la punta
+  const n=Math.max(0,Math.min(4,Math.floor((c-.6)/.8*4.5)));
+  return r.puntaje<.62?Math.min(n,3):n;   // la cuarta semilla solo cuando ya casi   // al empezar 0–1, a medio camino 1–2, casi 3–4
+}
+function ponerVisita(g,v,mx,my,r){
+  // dibuja al visitante con la cabeza inclinada y la punta del pico dentro de la flor
+  const gg=el('g',{transform:`rotate(${r.th*180/Math.PI} ${mx} ${my})`},g);
+  const x0=v.Lb*r.u0, y0=v.kb*v.Lb*r.u0*r.u0;
+  dibujarVisita(gg,v,mx-x0-(r.entra===0?12:0),my-y0);
+}
+
+// ---------- dibujo
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+const hoja=(cx,cy,len,wid,ang,fill,g)=>el('path',{d:`M0 0 Q${len/2} ${-wid} ${len} 0 Q${len/2} ${wid} 0 0Z`,fill,transform:`translate(${cx} ${cy}) rotate(${ang})`},g);
+function dibujarFlor(g,f,mx,my,piso,brilla){
+  const nx=mx+f.L,ny=my+f.k*f.L,M=14;
+  el('path',{d:`M${nx} ${ny} Q${nx+20} ${(ny+piso)/2} ${nx+6} ${piso}`,stroke:'#a5cf73',fill:'none','stroke-width':4,'stroke-linecap':'round'},g);
+  hoja(nx+12,(ny+piso)/2+20,46,12,-30,'#a5cf73',g);
+  for(let i=0;i<M;i++){const t0=i/M,t1=(i+1)/M;
+    el('line',{x1:mx+f.L*t0,y1:my+f.k*f.L*t0*t0,x2:mx+f.L*t1,y2:my+f.k*f.L*t1*t1,stroke:f.color,'stroke-width':ancho(f,(t0+t1)/2)*2,'stroke-linecap':'round'},g)}
+  for(let i=0;i<M;i++){const t0=i/M,t1=(i+1)/M;
+    el('line',{x1:mx+f.L*t0,y1:my+f.k*f.L*t0*t0,x2:mx+f.L*t1,y2:my+f.k*f.L*t1*t1,stroke:'#2b1f22','stroke-opacity':.55,'stroke-width':Math.max(3,ancho(f,(t0+t1)/2)*2-7),'stroke-linecap':'round'},g)}
+  if(brilla) el('circle',{cx:nx-ancho(f,1)*.3,cy:ny,r:Math.max(3.5,ancho(f,1)*.55)+9,fill:'#e3a72f','fill-opacity':.25},g);
+  el('circle',{cx:nx-ancho(f,1)*.3,cy:ny,r:Math.max(3.5,ancho(f,1)*.55),fill:'#e3a72f'},g);
+  for(let i=0;i<f.p;i++) hoja(mx+4,my,f.w*1.15+10,f.w*.42+4,110+(140/(f.p-1))*i,f.color,g).setAttribute('opacity',.95);
+  el('circle',{cx:mx+2,cy:my,r:f.w*.22,fill:'#2b1f22','fill-opacity':.6},g);
+}
+function dibujarVisita(g,v,bx,by){
+  const pts=[];for(let i=0;i<=30;i++){const u=i/30;pts.push(`${bx+v.Lb*u},${by+v.kb*v.Lb*u*u}`)}
+  el('polyline',{points:pts.join(' '),fill:'none',stroke:v.tono,'stroke-width':v.tipo==='colibri'?3.4:2.4,'stroke-linecap':'round'},g);
+  if(v.tipo==='colibri'){
+    hoja(bx-60,by+14,62,13,-168,'#3d7a5c',g);
+    el('ellipse',{cx:bx-36,cy:by+10,rx:26,ry:13,fill:'#4f9a72',transform:`rotate(-14 ${bx-36} ${by+10})`},g);
+    hoja(bx-40,by+2,58,15,-120,'#a5cf73',g).setAttribute('opacity',.85);
+    el('circle',{cx:bx-12,cy:by,r:12,fill:'#4f9a72'},g);
+    el('circle',{cx:bx-10,cy:by+6,r:6,fill:'#e8849b'},g);
+    el('circle',{cx:bx-8,cy:by-3,r:2.6,fill:'#0f1a16'},g);
+  } else {
+    hoja(bx-26,by,70,26,-140,'#bdb4a0',g);
+    hoja(bx-26,by,70,26,-210,'#9f9684',g);
+    hoja(bx-26,by,48,16,-110,'#d8cfba',g);
+    el('ellipse',{cx:bx-24,cy:by+2,rx:22,ry:8,fill:'#8a8170'},g);
+    el('circle',{cx:bx-4,cy:by,r:8,fill:'#8a8170'},g);
+    el('path',{d:`M${bx-6} ${by-6} q4 -18 16 -22 M${bx-2} ${by-6} q8 -14 20 -14`,stroke:'#bdb4a0',fill:'none','stroke-width':1.5},g);
+  }
+}
+
+// ---------- genes, cruce y mutación
+const azar=(a,b)=>a+Math.random()*(b-a);
+const lim=(x,a,b)=>Math.min(b,Math.max(a,x));
+const florAzar=()=>({L:azar(30,250),k:azar(-.3,.5),w:azar(16,44),color:COLORES[Math.floor(Math.random()*COLORES.length)],p:4+Math.floor(Math.random()*4)});
+let empuje=1;   // si escoges las mismas madres otra vez, las hijas se arriesgan más
+function cruzar(a,b){
+  const h={};for(const g of ['L','k','w','color','p']) h[g]=Math.random()<.5?a[g]:b[g];
+  if(Math.random()<.6) h.L=lim(h.L+azar(-45,45)*empuje,30,250);
+  if(Math.random()<.6) h.k=lim(h.k+azar(-.1,.1)*empuje,-.3,.5);
+  if(Math.random()<.4) h.w=lim(h.w+azar(-6,6)*empuje,16,44);
+  if(Math.random()<.12) h.color=COLORES[Math.floor(Math.random()*COLORES.length)];
+  if(Math.random()<.12) h.p=lim(h.p+(Math.random()<.5?-1:1),4,7);
+  h.nueva=true; return h;
+}
+function sembrar(v){
+  // un jardín donde todavía nadie bebe
+  // tubos más largos que el pico y con curvas variadas (las cortas son una trampa: el pico casi llega y luego cuesta crecer)
+  const j=[];while(j.length<N){const f=florAzar();f.L=azar(v.Lb*1.1,250);if(puntaje(f,v)<LEJOS&&semillas(insertar(f,v,0,0))===0) j.push(f)}
+  j.sort(()=>Math.random()-.5);
+  return j;
+}
+
+// ---------- juego
+function visita(){return VISITAS[ACTOS[acto]]}
+function pintar(){
+  const v=visita(), cont=$('jardin'); cont.innerHTML='';
+  $('intro').textContent=t('intros')[acto];
+  $('indicacion').textContent=t('indica')[acto];
+  $('ronda').textContent=t('ronda')(ronda)+(seMovio?t('pasito')[acto]:'');
+  jardin.forEach((f,i)=>{
+    const r=insertar(f,v,0,0), b=document.createElement('button'); b.type='button';
+    b.className='flor'; b.setAttribute('aria-pressed',elegidas.includes(i));
+    const mx=70+v.Lb, svg=el('svg',{viewBox:`0 0 ${mx+275} 290`,'aria-hidden':'true'});
+    dibujarFlor(svg,f,mx,105,290,r.puntaje>=BEBE);
+    ponerVisita(svg,v,mx,105,r);
+    b.appendChild(svg);
+    const n=semillas(r), sem=document.createElement('div');sem.className='semillas';
+    sem.innerHTML=Array.from({length:5},(_,k)=>`<i class="${k<n?'on':''}"></i>`).join('');
+    b.appendChild(sem);
+    const e=document.createElement('div');
+    e.className='estado'+(r.puntaje>=BEBE?' bebe':'');
+    e.textContent=r.puntaje>=BEBE?t('perfecta'):f.L<v.Lb*.85?t('corta'):r.entra<.35?t('noEntra'):r.d<15?t('corta'):f.L>v.Lb?t('larga'):t('torcida');
+    b.appendChild(e);
+    const m=document.createElement('span');m.className='marca';m.textContent='✓';b.appendChild(m);
+    if(f.nueva){const h=document.createElement('span');h.className='nueva';h.textContent=f.viento?t('viento'):t('hija');b.appendChild(h)}
+    b.setAttribute('aria-label',t('florAria')(i+1,e.textContent,n));
+    b.onclick=()=>elegir(i);
+    cont.appendChild(b);
+  });
+  $('cruzar').disabled=elegidas.length!==2;
+}
+function elegir(i){
+  if(elegidas.includes(i)) elegidas=elegidas.filter(x=>x!==i);
+  else elegidas=[...elegidas,i].slice(-2);
+  // solo se marca la flor: si se volviera a dibujar el jardín, quien usa el teclado perdería su lugar
+  document.querySelectorAll('.flor').forEach((b,k)=>b.setAttribute('aria-pressed',elegidas.includes(k)));
+  $('cruzar').disabled=elegidas.length!==2;
+}
+function cruzarElegidas(){
+  const madres=elegidas.map(i=>jardin[i]);
+  // ¿mismas madres que la ronda pasada? entonces el jardín está atascado: más variación
+  const repetidas=ronda>1&&madres.every(m=>!m.nueva);
+  empuje=repetidas?Math.min(2.5,empuje*1.5):1;
+  const [a,b]=madres.map(m=>({...m,nueva:false}));
+  seMovio=pasito(visita(),[a,b]);
+  jardin=[a,b];
+  if(repetidas){   // atascado: el viento trae una semilla nueva
+    const f=florAzar(); f.L=azar(visita().Lb*.9,250); f.nueva=true; f.viento=true; jardin.push(f);
+  }
+  while(jardin.length<N) jardin.push(cruzar(a,b));
+  // las hijas se mezclan con sus madres en el jardín
+  jardin.sort(()=>Math.random()-.5);
+  elegidas=[]; ronda++; pintar(); track('flor-primer-cruce');
+  $('indicacion').focus({preventScroll:true});   // el botón se apaga: el teclado sigue desde el jardín nuevo
+  const v=visita(), mejor=jardin.reduce((m,f)=>puntaje(f,v)>puntaje(m,v)?f:m);
+  if(puntaje(mejor,v)>=BEBE) lograr(mejor);
+}
+function comoCambio(v,a){
+  const o=ORIGEN[v.tipo], dL=v.Lb/o.Lb-1, dk=v.kb-o.kb;
+  return t('cambio')(a,Math.abs(dL)>=.03?dL:0,Math.abs(dk)>=.02?dk:0);
+}
+function textoLogro(){
+  $('logroTitulo').textContent=t('logro')[acto];
+  $('logroTexto').textContent=t('logroTexto')(ronda-1,acto,comoCambio(visita(),acto));
+  $('seguir').textContent=t('seguir')[acto];
+}
+let visitasFinal=[], jardinFinal=[], pareja=0;
+function lograr(f){
+  jardinFinal[acto]=jardin.map(g=>({...g}));
+  visitasFinal[acto]={...visita()};
+  guardadas[acto]=f;
+  cerrarJardin();
+  textoLogro(); track(acto===0?'flor-colibri-listo':'flor-polilla-lista');
+  $('logro').hidden=false;
+  $('logroTitulo').focus({preventScroll:true});
+  $('logro').scrollIntoView({behavior:suave(),block:'center'});
+}
+function cerrarJardin(){   // ya hay flor perfecta: el jardín se queda a la vista, pero no se toca
+  $('barra').hidden=true;
+  document.querySelectorAll('.flor').forEach(b=>b.disabled=true);
+}
+function seguir(){
+  $('logro').hidden=true;
+  if(acto===0){
+    acto=1; ronda=1; elegidas=[]; empuje=1; seMovio=false;
+    // del jardín del colibrí se quedan las dos mejores; el viento trae cuatro semillas nuevas
+    // (las que ya le quedan perfectas a la polilla no pasan: la historia empezaría terminada)
+    const v=visita(), viejas=jardin.filter(f=>puntaje(f,v)<BEBE).sort((x,y)=>puntaje(y,VISITAS.colibri)-puntaje(x,VISITAS.colibri)).slice(0,2).map(f=>({...f,nueva:false}));
+    jardin=viejas;
+    while(jardin.length<N){const f=florAzar(); f.L=azar(150,250); if(puntaje(f,v)<LEJOS&&semillas(insertar(f,v,0,0))===0) jardin.push(f)}
+    jardin.sort(()=>Math.random()-.5);
+    $('barra').hidden=false; pintar(); $('indicacion').focus({preventScroll:true}); window.scrollTo({top:0,behavior:suave()});
+  } else final();
+}
+function final(){
+  $('juego').hidden=true; $('final').hidden=false;
+  const g=$('escenaFinal'); g.innerHTML='';
+  const c=visitasFinal[0],p=visitasFinal[1], fc=guardadas[0], fp=guardadas[1];
+  dibujarFlor(g,fc,160,110,330,true); ponerVisita(g,c,160,110,insertar(fc,c,160,110));
+  dibujarFlor(g,fp,470,200,330,true); ponerVisita(g,p,470,200,insertar(fp,p,470,200));
+  const m=$('margarita'); m.innerHTML='';
+  el('path',{d:'M60 60 Q70 105 62 150',stroke:'#a5cf73',fill:'none','stroke-width':4,'stroke-linecap':'round'},m);
+  hoja(64,112,40,10,-30,'#a5cf73',m);
+  for(let i=0;i<14;i++) hoja(60,58,46,11,(360/14)*i,'#f4efe2',m);
+  el('circle',{cx:60,cy:58,r:17,fill:'#e3a72f'},m);
+  for(let i=0;i<9;i++){const a=i*2.4,r=3+i*1.4;el('circle',{cx:60+Math.cos(a)*r,cy:58+Math.sin(a)*r,r:1.6,fill:'#7a4f00'},m)}
+  $('intro').textContent=t('introFinal');
+  hacerTarjeta(); track('flor-final');
+  $('finalTitulo').focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:suave()});
+}
+function empezar(){
+  for(const k in ORIGEN) Object.assign(VISITAS[k],ORIGEN[k]);
+  seMovio=false; visitasFinal=[]; jardinFinal=[];
+  empuje=1; acto=0; ronda=1; elegidas=[]; guardadas=[];
+  jardin=sembrar(visita());
+  $('final').hidden=true; $('logro').hidden=true; $('juego').hidden=false; $('barra').hidden=false;
+  pintar();
+}
+// ---------- tarjeta para llevarse (se dibuja en el dispositivo; nada sale de aquí)
+let lienzo=null, archivo=null, turno=0, espera=null;
+let frase=Math.floor(Math.random()*T.es.frases.length);
+function partirTexto(x,texto,ancho){
+  const palabras=texto.split(' '), lineas=[]; let l='';
+  for(const w of palabras){const t=l?l+' '+w:w; if(x.measureText(t).width>ancho&&l){lineas.push(l);l=w}else l=t}
+  if(l) lineas.push(l); return lineas;
+}
+function aImagen(svg){
+  return new Promise(r=>{const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(i);
+    i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg))});
+}
+async function hacerTarjeta(){
+  const mio=++turno;   // si la persona sigue escribiendo, solo vale la última tarjeta
+  const W=1080,H=1350, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d');
+  if(document.fonts&&document.fonts.load){ try{await Promise.all([document.fonts.load('86px Gloock'),document.fonts.load('italic 52px Literata'),document.fonts.load('600 28px Literata')])}catch(e){} }
+  // noche del bosque
+  x.fillStyle='#0f1a16'; x.fillRect(0,0,W,H);
+  // espiral de semillas doradas, como en el logo (ángulo áureo)
+  const ga=Math.PI*(3-Math.sqrt(5));
+  for(let i=1;i<130;i++){const r=8.5*Math.sqrt(i), a=i*ga, px=930+r*Math.cos(a), py=1170+r*Math.sin(a);
+    x.fillStyle=i%7===0?'#e8849b':'#e3a72f'; x.globalAlpha=Math.max(.2,1-i/150);
+    x.beginPath(); x.ellipse(px,py,4.2,6,a,0,Math.PI*2); x.fill()}
+  x.globalAlpha=1;
+  // hojarasca al pie
+  const hojaC=(cx,cy,len,wid,ang,col)=>{x.save();x.translate(cx,cy);x.rotate(ang*Math.PI/180);x.fillStyle=col;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(len/2,-wid,len,0);x.quadraticCurveTo(len/2,wid,0,0);x.fill();x.restore()};
+  [[60,1300,170,34,-35,'#1c3026'],[180,1320,150,30,-70,'#24402f'],[300,1310,190,36,-20,'#1c3026'],[880,1305,180,34,-150,'#24402f'],[1000,1320,160,30,-115,'#1c3026'],[760,1325,140,28,-160,'#1c3026'],[470,1340,130,26,-60,'#24402f']]
+    .forEach(h=>hojaC(...h));
+  // marco dorado fino
+  x.strokeStyle='#e3a72f'; x.lineWidth=2; x.beginPath(); x.roundRect(44,44,W-88,H-88,30); x.stroke();
+  // encabezado
+  x.fillStyle='#e3a72f'; x.font='600 28px Literata, Georgia, serif';
+  if('letterSpacing' in x) x.letterSpacing='6px';
+  x.fillText(t('hechos'),104,150);
+  if('letterSpacing' in x) x.letterSpacing='0px';
+  const nombre=$('nombre').value.trim();
+  x.fillStyle='#ece5d4'; x.font='58px Gloock, Georgia, serif';
+  let yT=230;
+  // solo el nombre; si no cabe, en dos líneas
+  const tl=partirTexto(x,nombre||t('miJardin'),W-208).slice(0,2);
+  tl.forEach((l,i)=>x.fillText(l,104,yT+i*66)); yT+=(tl.length-1)*66;
+  // la pareja elegida, grande, delante de la luna
+  const f=guardadas[pareja], v=visitasFinal[pareja];
+  // solo el espacio que ocupa: el cuerpo del visitante queda junto a la boca de la flor
+  const rr=insertar(f,v,0,0), mx=110+v.Lb*rr.u0, ancho=mx+f.L+70, alto=300;
+  const sp=el('svg',{xmlns:NS,viewBox:`0 0 ${ancho} ${alto}`,width:ancho,height:alto});
+  dibujarFlor(sp,f,mx,110,alto,true); ponerVisita(sp,v,mx,110,insertar(f,v,mx,110));
+  const ip=await aImagen(sp);
+  const caja={x:60,y:yT+80,w:960,h:560}, esc=Math.min(caja.w/ancho,caja.h/alto);
+  const dw=ancho*esc, dh=alto*esc;
+  x.fillStyle='#17281f'; x.beginPath(); x.arc(caja.x+caja.w*.6,caja.y+dh*.42,270,0,Math.PI*2); x.fill();
+  x.drawImage(ip,caja.x+(caja.w-dw)/2,caja.y,dw,dh);
+  const yP=caja.y+dh;
+  // la frase
+  x.fillStyle='#ece5d4'; x.font='italic 54px Literata, Georgia, serif';
+  const lineas=partirTexto(x,t('comillas').join(t('frases')[frase]),W-220);
+  let yF=Math.max(960,yP+90);
+  lineas.forEach((l,i)=>x.fillText(l,104,yF+i*70));
+  // pie
+  x.fillStyle='#bdb4a0'; x.font='30px Literata, Georgia, serif';
+  x.fillText(t('pieTarjeta')[pareja],104,yF+lineas.length*70+20);
+  x.fillStyle='#e3a72f'; x.font='600 30px Literata, Georgia, serif';
+  x.fillText('Designing Spring',104,1206);
+  x.fillStyle='#ece5d4'; x.font='25px Literata, Georgia, serif';   // dónde se juega, para quien recibe la tarjeta
+  x.fillText(URL_JUEGO.replace(/^https:\/\/|\/$/g,''),104,1250);
+  if(mio!==turno) return;
+  lienzo=c; $('vistaTarjeta').src=c.toDataURL('image/png'); $('vistaTarjeta').alt=t('vista')(t('frases')[frase]);
+  // el archivo se prepara antes del toque para que el teléfono deje compartirlo
+  c.toBlob(b=>{ if(mio===turno&&b){ archivo=new File([b],nombreArchivo(),{type:'image/png'}); botonCompartir() } },'image/png');
+}
+document.querySelectorAll('.parejas .pill').forEach(b=>b.onclick=()=>{
+  pareja=+b.dataset.p; document.querySelectorAll('.parejas .pill').forEach(x=>x.setAttribute('aria-pressed',x===b)); hacerTarjeta();
+});
+$('otraFrase').onclick=()=>{frase=(frase+1)%t('frases').length; hacerTarjeta()};
+$('nombre').addEventListener('input',()=>{clearTimeout(espera);espera=setTimeout(hacerTarjeta,250)});
+function nombreArchivo(){
+  const n=$('nombre').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  return `${t('archivo')}${n?'-'+n:''}.png`;
+}
+$('descargar').onclick=()=>{
+  if(!lienzo) return;
+  const a=document.createElement('a'); a.download=nombreArchivo(); a.href=lienzo.toDataURL('image/png'); a.click(); track('flor-descarga');
+};
+// ---------- compartir: el menú del propio teléfono, con la tarjeta; si no se puede, el enlace. Sin botones de redes.
+const puedeImagen=()=>!!(archivo&&navigator.canShare&&navigator.canShare({files:[archivo]}));
+function botonCompartir(){$('compartirTarjeta').textContent=puedeImagen()?t('compartir'):t('compartirEnlace')}
+$('compartirTarjeta').onclick=async()=>{
+  const url=URL_JUEGO+(LANG==='en'?'?lang=en':''), text=t('compartirTexto');
+  if(puedeImagen()){
+    try{await navigator.share({files:[archivo],title:document.title,text:text+' '+url}); track('flor-comparte-tarjeta'); return}catch(e){if(e&&e.name==='AbortError') return}
+  }
+  if(navigator.share){ try{await navigator.share({title:document.title,text,url}); track('flor-comparte'); return}catch(e){if(e&&e.name==='AbortError') return} }
+  let ok=false; try{await navigator.clipboard.writeText(url); ok=true; track('flor-comparte')}catch(e){}
+  $('cOk').textContent=ok?t('copiado'):url;
+  if(ok) setTimeout(()=>{$('cOk').textContent=''},3500);
+};
+// ---------- idioma: cambia los textos sin perder la partida
+function ponerIdioma(){
+  document.documentElement.lang=LANG; document.title=t('doc');
+  document.querySelectorAll('[data-t]').forEach(e=>{e.innerHTML=t(e.dataset.t)});
+  $('langBtn').textContent=t('lang'); $('langBtn').setAttribute('aria-label',t('langAria'));
+  $('alJardin').href='https://rasmorell.github.io/'+(LANG==='en'?'?lang=en':'');
+  $('nombre').placeholder=t('nombrePh'); $('escenaFinal').setAttribute('aria-label',t('escena'));
+  botonCompartir();
+}
+$('langBtn').onclick=()=>{
+  LANG=LANG==='en'?'es':'en';
+  const u=new URL(location); LANG==='en'?u.searchParams.set('lang','en'):u.searchParams.set('lang','es');
+  try{history.replaceState(null,'',u)}catch(e){}
+  ponerIdioma();
+  if(!$('final').hidden){$('intro').textContent=t('introFinal'); hacerTarjeta(); return}
+  pintar();
+  if(!$('logro').hidden){cerrarJardin(); textoLogro()}
+};
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-articulo]')) track('flor-articulo');
+  if(!e.target.closest('[data-priv]')) return;
+  const d=$('priv');
+  d.innerHTML=`<h2 id="privH">${t('privH')}</h2>${t('priv').map(x=>`<p>${x}</p>`).join('')}<button class="btn" type="button" data-cerrar>${t('privCerrar')}</button>`;
+  d.querySelector('[data-cerrar]').onclick=()=>d.close();
+  d.showModal(); d.querySelector('[data-cerrar]').focus(); track('flor-privacidad');
+});
+$('priv').addEventListener('click',e=>{if(e.target.id==='priv') e.target.close()});   // tocar fuera la cierra
+$('cruzar').onclick=cruzarElegidas; $('seguir').onclick=seguir; $('otraVez').onclick=()=>{track('flor-otra-vez'); empezar(); $('indicacion').focus({preventScroll:true}); window.scrollTo({top:0,behavior:suave()})};
+ponerIdioma(); empezar();
+</script>
+</body>
+</html>
