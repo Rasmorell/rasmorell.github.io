@@ -61,7 +61,7 @@ h1{margin-top:6px}
 #final .res{color:var(--ink)}
 .acc-final{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .leer{color:var(--gold);text-underline-offset:3px}
-.c-ok{display:block;min-height:24px;margin-top:8px;color:var(--leaf);font-size:15px}
+.c-ok{overflow-wrap:anywhere;user-select:all;-webkit-user-select:all;display:block;min-height:24px;margin-top:8px;color:var(--leaf);font-size:15px}
 .pie{margin-top:32px;font-size:15px;color:var(--muted)}
 .pie a,.nota a,.priv-btn{color:inherit;text-underline-offset:3px}
 .priv-btn{background:none;border:0;padding:10px 0;font-size:15px;text-decoration:underline}
@@ -99,7 +99,7 @@ a:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
   <p class="res" id="res"></p>
   <p data-t="paso"></p>
   <p data-t="articulo"></p>
-  <div class="acc-final"><button class="prin" id="compartir" data-t="compartir"></button><button id="otra" data-t="otra"></button></div>
+  <div class="acc-final"><button class="prin" id="compartir" data-t="compartir"></button><button id="copiar" data-t="copiar"></button><button id="otra" data-t="otra"></button></div>
   <span class="c-ok" id="cOk" role="status"></span>
 </section>
 
@@ -146,7 +146,7 @@ es:{doc:"Fuera de nuestro oído · Designing Spring", jardin:"← El jardín", l
   v:["Ganó la evolución. Tu oído la fue guiando y se nota.","La evolución quedó delante, pero todavía puede ser suerte.","Empate: tus elegidas no se distinguieron del azar.","Esta vez te gustó más el azar. También es un resultado."],
   paso:"Estos animales no se hablaban: cada uno se grabó por su lado. La conversación la armaron tu oído y la evolución, que probó qué cantos usar, <strong>en qué orden</strong>, qué tan traducidos y con cuánto silencio.",
   articulo:`¿Quieres saber más? <a class="leer" data-articulo href="${ARTICULO}" target="_blank" rel="noopener">Lee «Lo que premia la naturaleza: el algoritmo genético» →</a>`,
-  compartir:"Compartir", compartirTexto:"Escucha a los murciélagos y las ballenas que nuestro oído no alcanza:", copiado:"Enlace copiado", otra:"Jugar otra vez",
+  compartir:"Compartir", copiar:"Copiar enlace", copiado:"Enlace copiado", otra:"Jugar otra vez",
   creditos:`Grabaciones reales, recortadas y con la velocidad cambiada. Murciélagos: Kaldari, en Wikimedia Commons (CC0), muy probablemente ${enl(CANOSO,"canoso")} y ${enl(MARRON,"marrón")}. Ballenas: NOAA PMEL Acoustics Program (${enl(AZUL,"ballena azul")} y ${enl(FIN,"rorcual común")}).`,
   pie:`Experimento de ${enl("https://designingspring.substack.com/","Designing Spring")} con un algoritmo genético · <button class="priv-btn" type="button" data-priv>Privacidad</button>`,
   privH:"Privacidad", privCerrar:"Cerrar", priv:["Lo que escoges y tu resultado se quedan en tu dispositivo y se borran al cerrar la página. No se usa el micrófono.","Cuento cuántas personas visitan la página y a qué paso llegan, con un contador anónimo y sin cookies (GoatCounter). No sé quién eres ni qué escogiste."],
@@ -165,7 +165,7 @@ en:{doc:"Beyond our hearing · Designing Spring", jardin:"← The garden", lang:
   v:["Evolution won. Your ear guided it, and it shows.","Evolution came out ahead, but it could still be luck.","A tie: your choices couldn’t be told apart from chance.","This time you liked chance better. That’s a result too."],
   paso:"These animals weren’t talking to each other: each was recorded separately. Your ear and evolution made the conversation, trying out which calls to use, <strong>in what order</strong>, how much to translate them and how much silence to leave.",
   articulo:`Want to know more? <a class="leer" data-articulo href="${ARTICULO}" target="_blank" rel="noopener">Read the article about the genetic algorithm (in Spanish) →</a>`,
-  compartir:"Share", compartirTexto:"Listen to the bats and whales our ears can’t reach:", copiado:"Link copied", otra:"Play again",
+  compartir:"Share", copiar:"Copy link", copiado:"Link copied", otra:"Play again",
   creditos:`Real recordings, trimmed and with their speed changed. Bats: Kaldari, on Wikimedia Commons (CC0), most likely ${enl(CANOSO,"hoary")} and ${enl(MARRON,"big brown")}. Whales: NOAA PMEL Acoustics Program (${enl(AZUL,"blue whale")} and ${enl(FIN,"fin whale")}).`,
   pie:`A ${enl("https://designingspring.substack.com/","Designing Spring")} experiment with a genetic algorithm · <button class="priv-btn" type="button" data-priv>Privacy</button>`,
   privH:"Privacy", privCerrar:"Close", priv:["What you choose and your result stay on your device and disappear when you close the page. The microphone is not used.","I count how many people visit the page and which step they reach, with an anonymous, cookie-free counter (GoatCounter). I don’t know who you are or what you chose."],
@@ -332,10 +332,13 @@ function terminar(){ resultado(); track("oido-final"); $("ciega").hidden=true; $
 function inicio(){ parar(); gen=1; elegidas=[]; pob=Array.from({length:4},nueva); $("final").hidden=$("ciega").hidden=true; $("juego").hidden=false; pintar(); }
 $("otra").onclick=()=>{ track("oido-otra-vez"); inicio(); window.scrollTo({top:0}); };
 $("parar").onclick=parar;
-$("compartir").onclick=async()=>{ const url=URL_EXP+(LANG==="en"?"?lang=en":""), text=t("compartirTexto");
-  if(navigator.share){ try{ await navigator.share({title:document.title,text,url}); track("oido-comparte"); return; }catch(e){ if(e&&e.name==="AbortError") return; } }
-  let ok=false; try{ await navigator.clipboard.writeText(url); ok=true; track("oido-comparte"); }catch(e){}
-  $("cOk").textContent=ok?t("copiado"):url; if(ok) setTimeout(()=>{ $("cOk").textContent=""; },3500); };
+// Solo se comparte el enlace: si va con una frase aparte, al elegir «Copiar» algunos teléfonos copian la frase y pierden el enlace.
+const enlace=()=>URL_EXP+(LANG==="en"?"?lang=en":"");
+async function copiar(){ let ok=false; try{ await navigator.clipboard.writeText(enlace()); ok=true; track("oido-comparte"); }catch(e){}
+  $("cOk").textContent=ok?t("copiado"):enlace(); if(ok) setTimeout(()=>{ $("cOk").textContent=""; },3500); }   // si no se puede copiar, el enlace queda a la vista
+$("copiar").onclick=copiar;
+$("compartir").onclick=async()=>{ if(!navigator.share) return copiar();
+  try{ await navigator.share({url:enlace()}); track("oido-comparte"); }catch(e){ if(!(e&&e.name==="AbortError")) copiar(); } };
 // Idioma: cambia los textos sin perder la partida
 function ponerIdioma(){ document.documentElement.lang=LANG; document.title=t("doc"); document.querySelectorAll("[data-t]").forEach(e=>{ e.innerHTML=t(e.dataset.t); });
   $("langBtn").textContent=t("lang"); $("langBtn").setAttribute("aria-label",t("langAria")); $("sig").textContent=t("sig"); $("alJardin").href="https://rasmorell.github.io/"+(LANG==="en"?"?lang=en":""); }
