@@ -1059,6 +1059,10 @@
   :root[data-theme="light"] .cover-platos .logo-night, :root:not([data-theme="light"]) .cover-platos .logo-day { display: none; }
   .cover #introBloom { max-width: 230px; margin-top: 0; }
   @media (max-width: 640px) { .cover-platos { width: min(260px, 76%); margin: 10px auto 24px; } .cover #introBloom { max-width: 190px; } .cover .cover-lede { margin-bottom: 4px; } }
+/* Volver al jardín: igual en los cinco experimentos (28 dic 2026) */
+.volver-jardin{display:inline-flex;align-items:center;min-height:44px;margin:-22px 0 8px;color:var(--frame-text);text-decoration:none;font-size:16px}
+.volver-jardin:hover{text-decoration:underline;text-underline-offset:3px}
+.volver-jardin:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:4px}
 </style>
 </head>
 <body data-step="1">
@@ -1071,6 +1075,7 @@
   <button class="mast-btn lang-btn" id="langBtn" onclick="toggleLang()" data-no-i18n lang="en" aria-label="Read in English"><span class="lg">English</span><span class="sh">EN</span></button>
   <button class="mast-btn sky-btn" id="skyBtn" onclick="toggleSky()" aria-label="Cambiar a modo día"><svg viewBox="-12 -12 24 24" width="18" height="18" aria-hidden="true"></svg></button>
 </header>
+<nav aria-label="Volver"><a class="volver-jardin" onclick="this.href='https://rasmorell.github.io/'+(document.documentElement.lang==='en'?'?lang=en':'')" id="volverJardin" href="https://rasmorell.github.io/">← El jardín</a></nav>
 <main>
 <div class="top-head">
   <h1 id="stepTitle">¿Cuánto necesita tu <em>cuerpo</em>?</h1>
@@ -4416,6 +4421,9 @@ i18nAdd({
   "Los valores son aproximados y no reemplazan a un profesional de la salud.": "The values are approximate and do not replace a health professional.",
   "Creado por <a>rasmorell</a>": "Created by <a>rasmorell</a>",
   "<a>El jardín</a> · <a>Designing Spring</a> · # ·": "<a>The garden</a> · <a>Designing Spring</a> · # ·",
+  "← El jardín": "← The garden",
+  "<a>← El jardín</a>": "<a>← The garden</a>",
+  "Volver": "Back",
   "Designing Spring, volver al inicio": "Designing Spring, back to the start",
   "<strong>Es un proyecto educativo.</strong> Los alimentos, recetas y valores nutricionales son aproximados y no reemplazan la orientación de un profesional de la salud.": "<strong>This is an educational project.</strong> The foods, recipes and nutrition values are approximate and do not replace advice from a health professional.",
   "# días": "# days",
