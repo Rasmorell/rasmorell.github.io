@@ -291,6 +291,11 @@ dialog.priv::backdrop{background:rgba(0,0,0,.55)}
 .btn.compartir{display:inline-flex;align-items:center;gap:8px}
 .c-ok{color:var(--leaf);font-size:14px;font-weight:600}
 @media (max-width: 640px) { .compartir-fila { flex-direction: column; align-items: stretch; } .compartir-fila .btn, .compartir-fila .btn-compartir { width: 100%; justify-content: center; } .compartir-fila .c-ok { text-align: center; } }   /* en el teléfono, del ancho de los demás botones */
+/* Volver al jardín: igual en los cinco experimentos (28 dic 2026) */
+.volver-jardin{display:inline-flex;align-items:center;min-height:44px;margin:12px 0 0;color:var(--frame-text);text-decoration:none;font-size:16px}
+.volver-jardin + .hero{margin-top:0;padding-top:14px}
+.volver-jardin:hover{text-decoration:underline;text-underline-offset:3px}
+.volver-jardin:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:4px}
 </style>
 </head>
 <body>
@@ -303,6 +308,7 @@ dialog.priv::backdrop{background:rgba(0,0,0,.55)}
   <button class="icon-btn" id="langBtn" type="button"></button>
   <button class="icon-btn" id="skyBtn" type="button"><svg viewBox="-12 -12 24 24" width="18" height="18" aria-hidden="true"></svg></button>
 </header>
+<a class="volver-jardin" id="volverJardin" href="https://rasmorell.github.io/">← El jardín</a>
 <section class="hero">
   <h1 id="title"></h1>
   <p id="sub"></p>
@@ -928,6 +934,7 @@ function marco(){
   document.getElementById('sub').textContent = t('sub');
   document.querySelector('.hero').classList.toggle('compacto', paso !== 1);
   document.getElementById('foot').innerHTML = t('foot');
+  { const v = document.getElementById('volverJardin'); v.textContent = LANG === 'en' ? '← The garden' : '← El jardín'; v.href = 'https://rasmorell.github.io/' + (LANG === 'en' ? '?lang=en' : ''); }
   const ib = document.getElementById('introBtn'); if (ib){ ib.querySelector('.lg').textContent = INTRO[LANG === 'en' ? 'en' : 'es'].btn; ib.setAttribute('aria-label', INTRO[LANG === 'en' ? 'en' : 'es'].btn); }
   const lb = document.getElementById('langBtn'); lb.textContent = t('lang'); lb.setAttribute('aria-label', t('langAria'));
   const day = document.documentElement.dataset.theme === 'light', sb = document.getElementById('skyBtn');
